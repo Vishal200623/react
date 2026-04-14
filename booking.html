@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Movie Ticket Booking — Simple PDF Ticket</title>
+    <script src="lang.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg1: #0a0018;
+            --bg2: #140033;
+            --accent: #6200ea
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(120deg, var(--bg1), var(--bg2));
+            color: #fff
+        }
+
+        .wrap {
+            max-width: 980px;
+            margin: 28px auto;
+            padding: 20px
+        }
+
+        h1 {
+            margin: 0 0 12px
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px
+        }
+
+        input,
+        select {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff
+        }
+
+        button {
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer
+        }
+
+        .movies {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px
+        }
+
+        .movie-card {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 12px;
+            border-radius: 10px;
+            display: flex;
+            gap: 12px
+        }
+
+        .movie-card img {
+            width: 92px;
+            height: 138px;
+            object-fit: cover;
+            border-radius: 6px
+        }
+
+        .movie-meta {
+            flex: 1
+        }
+
+        .muted {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px
+        }
+
+        #bookingBox {
+            display: none;
+            margin-top: 18px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 14px;
+            border-radius: 10px
+        }
+
+        .seats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        .seat {
+            width: 44px;
+            height: 36px;
+            border-radius: 6px;
+            background: #2f2f3a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer
+        }
+
+        .seat.selected {
+            background: #10b981
+        }
+
+        .summary {
+            margin-top: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 8px
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 50
+        }
+
+        .modal .card {
+            background: #071028;
+            padding: 16px;
+            border-radius: 10px;
+            width: 320px
+        }
+
+        .small {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8)
+        }
+
+        .right {
+            margin-left: auto
+        }
+
+        @media(max-width:520px) {
+            .row {
+                flex-direction: column;
+                align-items: stretch
+            }
+
+            .movie-card {
+                flex-direction: row
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="row" style="margin-bottom:12px;">
+            <button onclick="goBack()" style="
+                background:#752baa;
+                color:white;
+                padding:8px 16px;
+                border:none;
+                border-radius:6px;
+                cursor:pointer;
+                font-size:14px;
+                margin-right:12px;
+                margin-bottom: 70px;
+            ">
+                ⬅ Back
+            </button>
+        </div>
+
+        <header class="row">
+            <h1 data-key="bookingTitle">🎟️ Movie Booking (Simple PDF Ticket)</h1>
+        </header>
+
+        <div class="row" style="margin-top:12px;gap:10px">
+            <input id="cityInput" data-ph="searchPlaceholder" placeholder="Enter city (e.g., Chennai)">
+            <button id="btnSearchCity" data-key="searchBtn">Search Theatres & Movies</button>
+
+        </div>
+
+        <div id="theatreWrap" style="margin-top:12px;display:none">
+            <label class="muted">Choose theatre:</label>
+            <select id="theatreSelect"></select>
+        </div>
+
+        <div id="movieList" class="movies" style="margin-top:14px">Enter city and click Search...</div>
+        <div id="bookingBox">
+            <div class="row">
+                <div>
+                    <img id="bookPoster" src="" alt="poster" width="120" style="border-radius:8px">
+                </div>
+                <div class="movie-meta">
+                    <h3 id="bookTitle" style="margin:0"></h3>
+                    <div class="muted" id="bookOverview" style="margin-top:6px;font-size:13px"></div>
+
+                    <div style="margin-top:10px">
+                        <label class="small muted">Date</label><br>
+                        <input id="dateInput" type="date">
+                    </div>
+                    <div style="margin-top:10px">
+                        <label class="small muted">Show Time</label><br>
+                        <select id="timeSelect">
+                            <option>10:00 AM</option>
+                            <option>1:30 PM</option>
+                            <option>4:15 PM</option>
+                            <option>7:00 PM</option>
+                            <option>10:30 PM</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:12px">
+                <label class="small muted">Select seats</label>
+                <div id="seats" class="seats" role="grid" aria-label="Seat selection"></div>
+            </div>
+
+            <div class="summary">
+                <div id="selInfo" class="muted">Selected: —</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                    <div class="muted">Price / seat:</div>
+                    <div><strong>₹120</strong></div>
+                    <div class="right" style="margin-left:auto"><strong>Total: ₹<span id="totalAmt">0</span></strong>
+                    </div>
+                </div>
+                <div style="margin-top:12px;display:flex;gap:8px">
+                    <button id="btnPay" style="flex:1" disabled>Pay & Generate PDF</button>
+                    <button id="btnCancel" class="small"
+                        style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#fff">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div id="payModal" class="modal" aria-hidden="true">
+        <div class="card">
+            <h3 style="margin:0 0 8px">Mock Payment</h3>
+            <div class="small muted">Enter card name & last 4 digits (no real payment)</div>
+            <div style="margin-top:10px">
+                <input id="payerName" placeholder="Full name" style="width:100%;margin-bottom:8px">
+                <input id="card4" placeholder="Card last 4 digits" maxlength="4" style="width:100%">
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+                <button id="confirmPayBtn">Confirm & Download Ticket</button>
+                <button id="closePay" class="small"
+                    style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TMDB_KEY = "5ad5968c7d54095f0f19a9fda76af1f0";
+        const PRICE_PER_SEAT = 120;
+        const THEATRES = {
+            Chennai: ["Sathyam Cinemas", "AGS Navalur", "Rohini Theatre"],
+            Coimbatore: ["KG Cinemas", "Brookefields INOX", "Fun Republic"],
+            Madurai: ["Cinipriya", "Jazz Cinemas", "Thangam Multiplex"],
+            Trichy: ["LA Cinemas", "Carnival Cinemas", "Sona Theatre"]
+        };
+        let currentMovie = null;
+        let selectedSeats = [];
+        let posterPath = "";
+        const movieListEl = document.getElementById("movieList");
+        const bookingBox = document.getElementById("bookingBox");
+        const seatsEl = document.getElementById("seats");
+        const selInfo = document.getElementById("selInfo");
+        const totalAmtEl = document.getElementById("totalAmt");
+        const btnPay = document.getElementById("btnPay");
+        const btnCancel = document.getElementById("btnCancel");
+        const theatreWrap = document.getElementById("theatreWrap");
+        const theatreSelect = document.getElementById("theatreSelect");
+        const cityInput = document.getElementById("cityInput");
+        const btnSearchCity = document.getElementById("btnSearchCity");
+        const bookTitle = document.getElementById("bookTitle");
+        const bookPoster = document.getElementById("bookPoster");
+        const bookOverview = document.getElementById("bookOverview");
+        const dateInput = document.getElementById("dateInput");
+        const timeSelect = document.getElementById("timeSelect");
+        function formatCurrency(n) { return n.toLocaleString('en-IN'); }
+        btnSearchCity.addEventListener('click', () => {
+            const city = cityInput.value.trim();
+            if (!city) { alert('Please enter a city'); return; }
+            if (!THEATRES[city]) {
+                movieListEl.innerHTML = `<div class="muted">No theatre data for "${city}". Try Chennai / Coimbatore / Madurai / Trichy.</div>`;
+                theatreWrap.style.display = 'none';
+                return;
+            }
+            theatreWrap.style.display = 'block';
+            theatreSelect.innerHTML = THEATRES[city].map(t => `<option>${t}</option>`).join('');
+            loadNowPlayingTamil();
+        });
+
+        async function loadNowPlayingTamil() {
+            movieListEl.innerHTML = 'Loading movies...';
+            try {
+                const res = await fetch(`https://api.themoviedb.org/3/movie/now_playing?api_key=${TMDB_KEY}&region=IN&language=en-US&page=1`);
+                const json = await res.json();
+                const results = Array.isArray(json.results) ? json.results : [];
+                const tamil = results.filter(m => m.original_language === 'ta');
+
+                if (tamil.length === 0) {
+                    movieListEl.innerHTML = '<div class="muted">No Tamil movies running now in India.</div>';
+                    return;
+                }
+
+                movieListEl.innerHTML = tamil.map(m => {
+                    const poster = m.poster_path ? `https://image.tmdb.org/t/p/w300${m.poster_path}` : 'https://via.placeholder.com/120x180?text=No+Image';
+                    const overview = m.overview ? (m.overview.length > 120 ? m.overview.substring(0, 120) + '...' : m.overview) : 'No description';
+                    const safeTitle = m.title.replace(/'/g, "\\'");
+                    return `
+        <div class="movie-card">
+          <img src="${poster}" alt="poster">
+          <div>
+            <h3 style="margin:0">${m.title}</h3>
+            <div class="muted" style="margin-top:6px">${overview}</div>
+            <div style="margin-top:8px">
+              <button onclick="openBooking('${safeTitle}','${m.poster_path || ''}','${(m.overview || '').replace(/'/g, "\\'")}')">Book - ₹${PRICE_PER_SEAT}/seat</button>
+            </div>
+          </div>
+        </div>
+      `;
+                }).join('');
+
+            } catch (err) {
+                console.error(err);
+                movieListEl.innerHTML = '<div class="muted">Failed to load movies. Check your network or API key.</div>';
+            }
+        }
+
+        window.openBooking = function (title, poster, overview) {
+            currentMovie = { title, overview };
+            posterPath = poster || '';
+            bookTitle.textContent = title;
+            bookOverview.textContent = overview ? (overview.length > 220 ? overview.substring(0, 220) + '...' : overview) : '';
+            bookPoster.src = posterPath ? `https://image.tmdb.org/t/p/w300${posterPath}` : 'https://via.placeholder.com/140x200?text=No+Image';
+            dateInput.value = (new Date()).toISOString().slice(0, 10);
+            selectedSeats = [];
+            renderSeats();
+            updateSummary();
+            bookingBox.style.display = 'block';
+            window.scrollTo({ top: bookingBox.offsetTop - 20, behavior: 'smooth' });
+        };
+
+        function renderSeats() {
+            seatsEl.innerHTML = '';
+            const rows = 6, cols = 5;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 1; c <= cols; c++) {
+                    const label = String.fromCharCode(65 + r) + c;
+                    const el = document.createElement('div');
+                    el.className = 'seat';
+                    el.textContent = label;
+                    const busy = Math.random() < 0.08;
+                    if (busy) { el.style.opacity = '0.35'; el.style.cursor = 'not-allowed'; el.title = 'Occupied'; }
+                    else {
+                        el.addEventListener('click', () => {
+                            if (el.classList.contains('selected')) {
+                                el.classList.remove('selected');
+                                selectedSeats = selectedSeats.filter(s => s !== label);
+                            } else {
+                                el.classList.add('selected');
+                                selectedSeats.push(label);
+                            }
+                            updateSummary();
+                        });
+                    }
+                    seatsEl.appendChild(el);
+                }
+            }
+        }
+
+        function updateSummary() {
+            selInfo.textContent = selectedSeats.length ? `Selected: ${selectedSeats.join(', ')}` : 'Selected: —';
+            const total = selectedSeats.length * PRICE_PER_SEAT;
+            totalAmtEl.textContent = formatCurrency(total);
+            btnPay.disabled = selectedSeats.length === 0;
+        }
+
+        btnPay.addEventListener('click', () => {
+            document.getElementById('payModal').style.display = 'flex';
+            document.getElementById('payModal').setAttribute('aria-hidden', 'false');
+            document.getElementById('payerName').value = '';
+            document.getElementById('card4').value = '';
+        });
+
+        document.getElementById('closePay').addEventListener('click', () => {
+            document.getElementById('payModal').style.display = 'none';
+            document.getElementById('payModal').setAttribute('aria-hidden', 'true');
+        });
+
+        document.getElementById('confirmPayBtn').addEventListener('click', async () => {
+            const name = document.getElementById('payerName').value.trim();
+            const card4 = document.getElementById('card4').value.trim();
+            if (!name || card4.length !== 4 || isNaN(card4)) { alert('Enter payer name and last 4 digits of card'); return; }
+
+            const booking = {
+                id: 'BKG' + Date.now(),
+                movie: currentMovie.title,
+                theatre: theatreSelect.value || 'Unknown Theatre',
+                date: dateInput.value,
+                time: timeSelect.value,
+                seats: [...selectedSeats],
+                total: selectedSeats.length * PRICE_PER_SEAT,
+                payer: name,
+                cardLast4: card4
+            };
+
+            document.getElementById('payModal').style.display = 'none';
+            document.getElementById('payModal').setAttribute('aria-hidden', 'true');
+
+            await generatePdfTicket(booking);
+
+            const arr = JSON.parse(localStorage.getItem('bookings') || '[]');
+            arr.push(booking);
+            localStorage.setItem('bookings', JSON.stringify(arr));
+            alert('Ticket downloaded — Enjoy the show!');
+
+            selectedSeats = [];
+            renderSeats();
+            updateSummary();
+        });
+
+        btnCancel.addEventListener('click', () => {
+            bookingBox.style.display = 'none';
+        });
+
+        async function generatePdfTicket(b) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const left = 40, top = 40;
+
+            doc.setFontSize(20);
+            doc.text('🎬 Movie Ticket', left, top);
+            doc.setFontSize(12);
+            doc.text(`Booking ID: ${b.id}`, left, top + 22);
+
+            doc.setFontSize(14);
+            doc.text(`Movie: ${b.movie}`, left, top + 60);
+            doc.setFontSize(12);
+            doc.text(`Theatre: ${b.theatre}`, left, top + 80);
+            doc.text(`Date: ${b.date}`, left, top + 100);
+            doc.text(`Time: ${b.time}`, left, top + 120);
+            doc.text(`Seats: ${b.seats.join(', ')}`, left, top + 140);
+            doc.text(`Total Paid: ₹ ${b.total}`, left, top + 160);
+            doc.text(`Payer: ${b.payer} (•••• ${b.cardLast4})`, left, top + 180);
+
+            try {
+                if (posterPath) {
+                    const posterURL = `https://image.tmdb.org/t/p/w300${posterPath}`;
+                    const imgData = await getImageDataURL(posterURL);
+                    doc.addImage(imgData, 'JPEG', 350, 40, 180, 270);
+                }
+            } catch (e) {
+                console.warn('Poster add failed', e);
+            }
+
+            doc.setFontSize(10);
+            doc.text('This is a mock ticket (no real payment). Present this PDF at theatre entrance.', left, 500);
+            doc.text(`Generated: ${new Date().toLocaleString()}`, left, 516);
+
+            doc.save(`${b.id}_ticket.pdf`);
+        }
+
+        function getImageDataURL(url) {
+            return fetch(url)
+                .then(r => r.blob())
+                .then(blob => new Promise((res, rej) => {
+                    const reader = new FileReader();
+                    reader.onload = () => res(reader.result);
+                    reader.onerror = rej;
+                    reader.readAsDataURL(blob);
+                }));
+        }
+        cityInput.value = 'Coimbatore';
+        btnSearchCity.click();
+        function goBack() {
+            window.location.href = "home.html";
+        }
+    </script>
+</body>
+
+</html>

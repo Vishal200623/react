@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>🎬 Movie Search App</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script src="lang.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(120deg, #0a0018, #140033, #00001a);
+            margin: 0;
+            padding: 0;
+            color: white;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .nav-left {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .navbar span {
+            margin: 0 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .navbar span:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            text-align: center;
+            padding: 26px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            width: 420px;
+            max-width: 70vw;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+        }
+
+        select {
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            color: white;
+        }
+
+        button {
+            padding: 10px 14px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1e8449;
+        }
+
+        #moviesGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            padding: 20px;
+            width: calc(100% - 40px);
+            margin: 0 auto 60px;
+            box-sizing: border-box;
+        }
+
+        .movie-card {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: left;
+            transition: 0.22s;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(90, 90, 255, 0.08);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 280px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #222;
+        }
+
+        .card-body {
+            padding: 6px 2px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .meta {
+            font-size: 13px;
+            color: #dbeafe;
+            opacity: 0.9;
+        }
+
+        .title {
+            font-weight: 700;
+            font-size: 16px;
+            color: #e6f0ff;
+            margin: 0;
+        }
+
+        .card-actions {
+            margin-top: auto;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .small-btn {
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            background: rgba(56, 189, 248, 0.12);
+            color: #bfe9ff;
+            font-size: 13px;
+        }
+
+        .small-btn:hover {
+            background: rgba(56, 189, 248, 0.18);
+        }
+
+        .message {
+            text-align: center;
+            padding: 30px;
+            color: #ffefef;
+            opacity: 0.95;
+        }
+
+        .navbar span:hover {
+            text-decoration: underline;
+            color: #ffcc00;
+            /* optional highlight */
+        }
+
+
+        @media (max-width:480px) {
+            .controls {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            input[type="text"] {
+                width: 92%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+
+    <div class="navbar">
+        <div class="nav-left">
+            <span data-key="searchTab" onclick="showSearch()">🔍</span>
+            <span data-key="watchlistTab" onclick="showWatchlist()">📚</span>
+            <span data-key="profileTab" onclick="goProfile()">👤</span>
+            <span data-key="nearbyTheatres" onclick="openNearbyTheatres()">Nearby Theatres</span>
+            <span data-key="bookThreatre" onclick="goToBooking()">🎟 Book Theatre</span>
+
+        </div>
+
+        <div>
+            <span data-key="logoutBtn" style="margin-left:14px; cursor:pointer;" onclick="logout()">🚪</span>
+        </div>
+    </div>
+    <div class="container" id="searchArea">
+        <h2 data-key="
+        ">🎬 Movie Search</h2>
+
+        <div class="controls">
+            <input id="movieInput" data-key-placeholder="searchPlaceholder" placeholder="Search movies..."
+                onkeyup="debouncedSearch()" />
+            <select id="genreSelect">
+
+                <option value="All" data-key="allGenres
+                ">All genres</option>
+            </select>
+            <button data-key="searchBtn" onclick="searchMovie()">🔍 Search</button>
+        </div>
+
+        <div style="max-width:900px;margin:0 auto;color:#cfe8ff;opacity:0.9;font-size:14px;" data-key="tipText">
+            Tip: Click the trailer buttons inside a card to search trailers on YouTube / Netflix / Prime.
+        </div>
+    </div>
+
+    <div id="moviesGrid"></div>
+
+    <script>
+
+        const apiKey = "d2209f77";
+        let fetchedDetails = [];
+        let watchlist = JSON.parse(localStorage.getItem("watchlist") || "[]");
+
+
+        function escapeHTML(str = "") {
+            return String(str)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function posterOrPlaceholder(p) {
+            return (!p || p === "N/A") ? "https://via.placeholder.com/400x600/222222/AAAAAA?text=No+Image" : p;
+        }
+
+        function localText(key) {
+
+            try {
+                if (typeof t === "function") return t(key) || key;
+            } catch (e) { }
+            return key;
+        }
+
+        function hideAll() {
+            document.getElementById("searchArea").style.display = "none";
+            document.getElementById("moviesGrid").innerHTML = "";
+        }
+
+        function showSearch() {
+            hideAll();
+            document.getElementById("searchArea").style.display = "block";
+            renderGrid(fetchedDetails);
+        }
+
+        function showWatchlist() {
+            hideAll();
+            const grid = document.getElementById("moviesGrid");
+            if (!watchlist.length) {
+                grid.innerHTML = `<div class="message">${escapeHTML(localText("emptyWatchlist"))}</div>`;
+                return;
+            }
+
+            const cards = watchlist.map(m => `
+        <div class="movie-card">
+          <img class="watch-img" src="${escapeHTML(posterOrPlaceholder(m.poster))}" alt="${escapeHTML(m.title)}">
+          <div class="card-body">
+            <div class="title">${escapeHTML(m.title)}</div>
+            <div class="meta">📅 ${escapeHTML(m.year)} • ⭐ ${escapeHTML(m.rating || "N/A")}</div>
+            <div class="card-actions">
+              <button class="small-btn" onclick='openTrailerSearch("${escapeHTML(m.title)}")'>▶ ${escapeHTML(localText("searchBtn"))}</button>
+              <button class="small-btn" onclick='openNetflix("${escapeHTML(m.title)}")'>🎬 Netflix</button>
+              <button class="small-btn" onclick='openPrime("${escapeHTML(m.title)}")'>🎥 Prime</button>
+              <button class="small-btn" onclick='removeWatch("${escapeHTML(m.id)}")'>❌</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+            grid.innerHTML = cards;
+        }
+
+        function goProfile() { window.location.href = "profile.html"; }
+        function openNearbyTheatres() {
+            window.location.href = "index.html";
+        }
+
+
+        function logout() {
+            localStorage.removeItem("loggedInUser");
+            alert(localText("logoutBtn"));
+            window.location.href = "login.html";
+        }
+
+        function addWatch(id, title, poster, year, rating) {
+            if (watchlist.some(m => m.id === id)) {
+                alert(localText("alertAlready"));
+                return;
+            }
+            watchlist.push({ id, title, poster, year, rating });
+            localStorage.setItem("watchlist", JSON.stringify(watchlist));
+            alert(localText("alertAdded"));
+        }
+
+        function removeWatch(id) {
+            watchlist = watchlist.filter(m => m.id !== id);
+            localStorage.setItem("watchlist", JSON.stringify(watchlist));
+            alert(localText("alertRemoved"));
+            showWatchlist();
+        }
+
+        function openTrailerSearch(title) {
+            const q = encodeURIComponent(title + " trailer");
+            window.open(`https://www.youtube.com/results?search_query=${q}`, "_blank");
+        }
+        function openNetflix(title) {
+            window.open(`https://www.netflix.com/search?q=${encodeURIComponent(title)}`, "_blank");
+        }
+        function openPrime(title) {
+            window.open(`https://www.primevideo.com/search?phrase=${encodeURIComponent(title)}`, "_blank");
+        }
+
+
+        function renderGrid(detailsArray) {
+            const grid = document.getElementById("moviesGrid");
+            grid.innerHTML = "";
+
+            if (!detailsArray || detailsArray.length === 0) {
+                grid.innerHTML = `<div class="message">${escapeHTML(localText("searchSomething"))}</div>`;
+                return;
+            }
+
+            const selectedGenre = document.getElementById("genreSelect").value || "All";
+            const filtered = detailsArray.filter(d => {
+                if (selectedGenre === "All") return true;
+                if (!d.Genre) return false;
+                return d.Genre.split(",").map(s => s.trim()).includes(selectedGenre);
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="message">${escapeHTML(localText("movieNotFound"))}</div>`;
+                return;
+            }
+
+            const cards = filtered.map(d => {
+                const poster = posterOrPlaceholder(d.Poster);
+                const title = d.Title || "Unknown";
+                const imdbRating = d.imdbRating || "N/A";
+                const genre = d.Genre || "N/A";
+                const year = d.Year || "N/A";
+                const plot = d.Plot || "";
+                const id = d.imdbID || "";
+
+                return `
+          <div class="movie-card">
+            <img src="${escapeHTML(poster)}" alt="${escapeHTML(title)}">
+            <div class="card-body">
+              <div class="title">${escapeHTML(title)}</div>
+              <div class="meta">📅 ${escapeHTML(year)} • ⭐ ${escapeHTML(imdbRating)}</div>
+              <div class="meta"><b>${escapeHTML(localText("allGenres").replace(/Genres/i, "Genre"))}:</b> ${escapeHTML(genre)}</div>
+              <div class="meta"><b>Plot:</b> ${escapeHTML(plot)}</div>
+
+              <div class="card-actions">
+                <button class="small-btn" onclick='openTrailerSearch("${escapeHTML(title)}")'>▶ YouTube</button>
+                <button class="small-btn" onclick='openNetflix("${escapeHTML(title)}")'>🎬 Netflix</button>
+                <button class="small-btn" onclick='openPrime("${escapeHTML(title)}")'>🎥 Prime</button>
+                <button class="small-btn" onclick='addWatch("${escapeHTML(id)}","${escapeHTML(title)}","${escapeHTML(poster)}","${escapeHTML(year)}","${escapeHTML(imdbRating)}")'>➕</button>
+              </div>
+            </div>
+          </div>
+        `;
+            }).join("");
+
+            grid.innerHTML = cards;
+        }
+
+
+        function populateGenreSelect(detailsArray) {
+            const select = document.getElementById("genreSelect");
+            const current = select.value || "All";
+
+            const genres = new Set();
+            detailsArray.forEach(d => {
+                if (d.Genre && d.Genre !== "N/A") {
+                    d.Genre.split(",").map(s => s.trim()).forEach(g => genres.add(g));
+                }
+            });
+
+
+            select.innerHTML = `<option value="All">${escapeHTML(localText("allGenres"))}</option>`;
+            Array.from(genres).sort().forEach(g => {
+                const opt = document.createElement("option");
+                opt.value = g;
+                opt.textContent = g;
+                select.appendChild(opt);
+            });
+
+            if (Array.from(select.options).some(o => o.value === current)) select.value = current;
+        }
+
+
+        async function searchMovie() {
+            const q = document.getElementById("movieInput").value.trim();
+            const grid = document.getElementById("moviesGrid");
+            if (!q) { grid.innerHTML = `<div class="message">${escapeHTML(localText("searchSomething"))}</div>`; return; }
+
+            grid.innerHTML = `<div class="message">${escapeHTML(localText("searchTitle"))}... ⏳</div>`;
+            try {
+                const searchRes = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(q)}&type=movie&apikey=${apiKey}`);
+                const searchData = await searchRes.json();
+                if (searchData.Response === "False" || !Array.isArray(searchData.Search)) {
+                    grid.innerHTML = `<div class="message">${escapeHTML(localText("movieNotFound"))}</div>`;
+                    populateGenreSelect([]);
+                    return;
+                }
+
+                const ids = searchData.Search.map(s => s.imdbID);
+                const detailsPromises = ids.map(id => fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(id)}&plot=short&apikey=${apiKey}`).then(r => r.json()));
+                const detailsArray = await Promise.all(detailsPromises);
+                fetchedDetails = detailsArray.filter(d => d && d.Response !== "False");
+
+                populateGenreSelect(fetchedDetails);
+                renderGrid(fetchedDetails);
+            } catch (err) {
+                console.error(err);
+                grid.innerHTML = `<div class="message">${escapeHTML(localText("movieNotFound"))}</div>`;
+            }
+        }
+
+
+        let timer;
+        function debouncedSearch() { clearTimeout(timer); timer = setTimeout(searchMovie, 400); }
+
+
+        document.addEventListener("change", (e) => { if (e.target && e.target.id === "genreSelect") renderGrid(fetchedDetails); });
+
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedLang = localStorage.getItem("appLang") || "English";
+            try { language = savedLang; } catch (e) { }
+            if (typeof setLangText === "function") setLangText();
+
+
+            const logged = localStorage.getItem("loggedInUser");
+
+            showSearch();
+        });
+        function goToBooking() {
+            window.location.href = "booking.html";
+        }
+
+    </script>
+</body>
+
+</html>

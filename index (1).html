@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title data-key="homeTitle">🎬 Theatre Finder</title>
+    <script src="lang.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 20px;
+            color: white;
+            background: linear-gradient(120deg, #0a0018, #140033, #00001a);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        input {
+            padding: 10px;
+            width: 250px;
+            border-radius: 6px;
+            border: none;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #6200ff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        .showtime {
+            background: #6200ff;
+            padding: 4px 8px;
+            margin: 4px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2 data-key="searchTitle"></h2>
+
+    <div class="search-box">
+        <input type="text" id="placeInput" data-ph="searchPlaceholder">
+        <button onclick="searchNow()" data-key="searchBtn"></button>
+    </div>
+
+    <div id="result"></div>
+
+
+    <button onclick="goBack()" data-key="backBtn"
+        style="margin-top:20px;background:#6200ff;padding:8px 16px;border-radius:6px;">
+    </button>
+
+
+    <button id="bookBtn" data-key="bookTicket"
+        style="margin-top:20px;background:#6200ff;padding:8px 16px;border-radius:6px;margin-left:10px;">
+        🎟 Book Ticket
+    </button>
+
+    <script>
+        async function searchNow(lat = null, lon = null) {
+            let place = document.getElementById("placeInput").value;
+            let result = document.getElementById("result");
+
+            result.innerHTML = `<p>${t("searchBtn")}...</p>`;
+
+            if (!lat || !lon) {
+                if (!place) return alert(t("movieNotFound"));
+                const geo = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${place}`);
+                const geoData = await geo.json();
+
+                if (!geoData.length) {
+                    result.innerHTML = `<p>❌ ${t("movieNotFound")}</p>`;
+                    return;
+                }
+
+                lat = geoData[0].lat;
+                lon = geoData[0].lon;
+            }
+
+            const query = `
+            [out:json];
+            (
+              node["amenity"="cinema"](around:8000, ${lat}, ${lon});
+              way["amenity"="cinema"](around:8000, ${lat}, ${lon});
+              relation["amenity"="cinema"](around:8000, ${lat}, ${lon});
+            );
+            out center;
+            `;
+
+            const theatresRes = await fetch("https://overpass-api.de/api/interpreter", {
+                method: "POST",
+                body: query,
+            });
+
+            const data = await theatresRes.json();
+            result.innerHTML = "";
+
+            if (!data.elements.length) {
+                result.innerHTML = `<p>❌ ${t("noTheatreFound")}</p>`;
+                return;
+            }
+
+            data.elements.forEach(t => {
+                const name = t.tags.name || "Unnamed Theatre";
+                const addr = t.tags["addr:full"] || t.tags["addr:street"] || "Address not available";
+
+                result.innerHTML += `
+                    <div class="card">
+                        <h3>${name}</h3>
+                        <p>${addr}</p>
+                        <div>
+                            <span class="showtime">10:00 AM</span>
+                            <span class="showtime">1:00 PM</span>
+                            <span class="showtime">4:00 PM</span>
+                            <span class="showtime">7:00 PM</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function goBack() {
+            location.href = "home.html";
+        }
+
+
+        document.getElementById("bookBtn").addEventListener("click", () => {
+            window.location.href = "booking.html";
+        });
+
+    </script>
+
+</body>
+
+</html>

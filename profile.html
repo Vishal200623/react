@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title data-key="profile">Profile</title>
+    <script src="lang.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: white;
+            overflow-x: hidden;
+            transition: background 1s ease, color 0.8s ease;
+        }
+
+        .bg-animation {
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(120deg, #0a0018, #140033, #00001a);
+            background-size: 400% 400%;
+            position: fixed;
+            z-index: -1;
+            animation: gradientMove 10s ease infinite;
+            transition: opacity 1s ease;
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+
+            100% {
+                background-position: 0% 50%
+            }
+        }
+
+        .bubble {
+            position: fixed;
+            bottom: -200px;
+            width: 12px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+
+        @keyframes rise {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-120vh);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            padding: 20px;
+            margin-top: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .box {
+            background: rgba(0, 0, 0, 0.45);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(6px);
+            transition: background 0.8s ease, color 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, background 0.8s ease;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+
+        body.light {
+            background: linear-gradient(120deg, #f3f3ff, #ffffff, #e6f0ff);
+            color: #222;
+        }
+
+        body.light .bg-animation {
+            opacity: 0;
+        }
+
+        body.light .box {
+            background: rgba(255, 255, 255, 0.7);
+            color: #111;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+        }
+
+        body.light button {
+            background: #0099ff;
+            color: white;
+        }
+
+        body.dark .box {
+            background: rgba(0, 0, 0, 0.45);
+            color: white;
+            box-shadow: none;
+        }
+
+        body.dark button {
+            background: #444;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="dark">
+
+    <script>
+
+        if (localStorage.getItem("theme") === "light") {
+            document.body.classList.remove("dark");
+            document.body.classList.add("light");
+        }
+    </script>
+
+    <div class="bg-animation"></div>
+    <div class="bubble" style="left:10%;animation-delay:0s;"></div>
+    <div class="bubble" style="left:30%;animation-delay:2s;"></div>
+    <div class="bubble" style="left:50%;animation-delay:1s;"></div>
+    <div class="bubble" style="left:70%;animation-delay:3s;"></div>
+    <div class="bubble" style="left:90%;animation-delay:4s;"></div>
+
+    <div class="container">
+
+        <h2 data-key="profile">👤 Profile</h2>
+        <div class="box">
+            <span data-key="username">Username:</span> <b id="username"></b>
+        </div>
+
+        <h3 data-key="settingsTitle">⚙ Settings</h3>
+
+        <div class="box">
+            <button onclick="toggleTheme()">🌗 <span data-key="themeToggle">Dark / Light Mode</span></button>
+        </div>
+
+        <div class="box">
+            <span data-key="langText">Language:</span>
+            <select id="langSelect" onchange="changeLanguage(this.value)">
+                <option value="English">English</option>
+                <option value="Tamil">தமிழ்</option>
+                <option value="Hindi">हिन्दी</option>
+            </select>
+        </div>
+
+        <div class="box">
+            <span data-key="notifText">Notifications:</span>
+            <input type="checkbox" onchange="toggleNotif(this)">
+            <span data-key="enableText">Enable</span>
+        </div>
+
+        <div class="box">
+            <button style="background:red;color:white;" onclick="deleteAcc()">🗑
+                <span data-key="deleteAcc">Delete Account</span></button>
+        </div>
+
+
+        <button onclick="goBack()" style="background:#00e5ff;color:black;">⬅
+            <span data-key="backBtn">Back</span></button>
+        <button style="background:#444;color:white;" onclick="logout()">🚪
+            <span data-key="logout">Logout</span></button>
+
+    </div>
+
+    <script>
+
+        document.getElementById("username").innerText = localStorage.getItem("loggedInUser") || "Guest";
+
+
+        function goBack() {
+            window.location.href = "home.html";
+        }
+
+
+        function logout() {
+            localStorage.removeItem("loggedInUser");
+            window.location.href = "login.html";
+        }
+
+
+        function toggleTheme() {
+            const body = document.body;
+            if (body.classList.contains("dark")) {
+                body.classList.remove("dark");
+                body.classList.add("light");
+                localStorage.setItem("theme", "light");
+            } else {
+                body.classList.remove("light");
+                body.classList.add("dark");
+                localStorage.setItem("theme", "dark");
+            }
+        }
+
+
+        function toggleNotif(ch) {
+            alert(ch.checked ? t("alertNotifOn") : t("alertNotifOff"));
+        }
+
+
+        function deleteAcc() {
+            if (confirm("Delete Account Permanently?")) {
+                localStorage.clear();
+                alert(t("alertDeleted"));
+                window.location.href = "login.html";
+            }
+        }
+
+
+        function changeLanguage(lang) {
+            localStorage.setItem("appLang", lang);
+            language = lang;
+            setLangText();
+
+            alert("🌐 Language changed! It will apply to all pages.");
+        }
+
+
+        document.getElementById("langSelect").value = localStorage.getItem("appLang") || "English";
+        if (typeof setLangText === "function") setLangText();
+    </script>
+
+</body>
+
+</html>
